@@ -1,4 +1,4 @@
-const CACHE = "christmas-kitchen-run-sheet-v2";
+const CACHE = "christmas-kitchen-run-sheet-v3-1142";
 const PRECACHE = [
   "./",
   "./index.html",
@@ -23,19 +23,17 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+// Network-first so a refresh always picks up the latest schedule; cache is the offline fallback.
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   if (request.method !== "GET") return;
   event.respondWith(
-    caches.match(request).then((cached) => {
-      const fetched = fetch(request)
-        .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE).then((cache) => cache.put(request, copy));
-          return response;
-        })
-        .catch(() => cached);
-      return cached || fetched;
-    }),
+    fetch(request)
+      .then((response) => {
+        const copy = response.clone();
+        caches.open(CACHE).then((cache) => cache.put(request, copy));
+        return response;
+      })
+      .catch(() => caches.match(request).then((cached) => cached || caches.match("./index.html"))),
   );
 });
